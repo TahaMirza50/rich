@@ -296,6 +296,46 @@ class _ReadContext(ContextManager[_I], Generic[_I]):
         self.reader.__exit__(exc_type, exc_val, exc_tb)
 
 
+def _create_read_progress(
+    description: str,
+    auto_refresh: bool,
+    console: Console | None,
+    transient: bool,
+    get_time: Callable[[], float] | None,
+    refresh_per_second: float,
+    style: StyleType,
+    complete_style: StyleType,
+    finished_style: StyleType,
+    pulse_style: StyleType,
+    disable: bool,
+) -> Progress:
+    """Create the Progress instance shared by the module level wrap_file() and open()."""
+    columns: list["ProgressColumn"] = (
+        [TextColumn("[progress.description]{task.description}")] if description else []
+    )
+    columns.extend(
+        (
+            BarColumn(
+                style=style,
+                complete_style=complete_style,
+                finished_style=finished_style,
+                pulse_style=pulse_style,
+            ),
+            DownloadColumn(),
+            TimeRemainingColumn(),
+        )
+    )
+    return Progress(
+        *columns,
+        auto_refresh=auto_refresh,
+        console=console,
+        transient=transient,
+        get_time=get_time,
+        refresh_per_second=refresh_per_second or 10,
+        disable=disable,
+    )
+
+
 def wrap_file(
     file: BinaryIO,
     total: int,
@@ -332,28 +372,17 @@ def wrap_file(
 
     """
 
-    columns: list["ProgressColumn"] = (
-        [TextColumn("[progress.description]{task.description}")] if description else []
-    )
-    columns.extend(
-        (
-            BarColumn(
-                style=style,
-                complete_style=complete_style,
-                finished_style=finished_style,
-                pulse_style=pulse_style,
-            ),
-            DownloadColumn(),
-            TimeRemainingColumn(),
-        )
-    )
-    progress = Progress(
-        *columns,
+    progress = _create_read_progress(
+        description=description,
         auto_refresh=auto_refresh,
         console=console,
         transient=transient,
         get_time=get_time,
-        refresh_per_second=refresh_per_second or 10,
+        refresh_per_second=refresh_per_second,
+        style=style,
+        complete_style=complete_style,
+        finished_style=finished_style,
+        pulse_style=pulse_style,
         disable=disable,
     )
 
@@ -459,28 +488,17 @@ def open(
 
     """
 
-    columns: list["ProgressColumn"] = (
-        [TextColumn("[progress.description]{task.description}")] if description else []
-    )
-    columns.extend(
-        (
-            BarColumn(
-                style=style,
-                complete_style=complete_style,
-                finished_style=finished_style,
-                pulse_style=pulse_style,
-            ),
-            DownloadColumn(),
-            TimeRemainingColumn(),
-        )
-    )
-    progress = Progress(
-        *columns,
+    progress = _create_read_progress(
+        description=description,
         auto_refresh=auto_refresh,
         console=console,
         transient=transient,
         get_time=get_time,
-        refresh_per_second=refresh_per_second or 10,
+        refresh_per_second=refresh_per_second,
+        style=style,
+        complete_style=complete_style,
+        finished_style=finished_style,
+        pulse_style=pulse_style,
         disable=disable,
     )
 
